@@ -37,7 +37,7 @@ public class LineageDatabaseHelper extends SQLiteOpenHelper{
     private static final boolean LOCAL_LOGV = false;
 
     private static final String DATABASE_NAME = "lineagesettings.db";
-    private static final int DATABASE_VERSION = 24;
+    private static final int DATABASE_VERSION = 25;
 
     public static class LineageTableNames {
         public static final String TABLE_SYSTEM = "system";
@@ -351,6 +351,17 @@ public class LineageDatabaseHelper extends SQLiteOpenHelper{
             // Set default value for Settings.Global.DISABLE_WINDOW_BLURS
             loadDisableWindowBlursSetting();
             upgradeVersion = 24;
+        }
+
+        if (upgradeVersion < 25) {
+            // This build ships no telemetry: the lineagestats reporting service is not
+            // built, and the provider overlay that forced def_stats_collection=true is
+            // gone. Databases created by earlier builds still carry the legacy value 1,
+            // which no user chose (the setup wizard toggle that wrote it was removed),
+            // so reset it once here. Fixes "stats collection" staying enabled on dirty
+            // flashes and upgraded installations.
+            db.execSQL("UPDATE secure SET value='0' WHERE name='stats_collection'");
+            upgradeVersion = 25;
         }
 
         // *** Remember to update DATABASE_VERSION above!
